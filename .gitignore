@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.scratch/
+out/
+*.pdf
+biomarkers_*.csv
+doctor_notes_*.md
+function-health-raw-export*.zip
+**/raw/results-report.json
+**/raw/notes.json
+**/raw/results.json
