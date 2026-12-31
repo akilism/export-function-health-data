@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.scratch/
+out/
+*.pdf
+biomarkers_*.csv
+doctor_notes_*.md
