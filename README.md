@@ -125,10 +125,51 @@ python export_all.py --all --out-dir out # every draw into out/
 python export_all.py --list              # list draws for each exporter
 ```
 
+## Browser fallback (Google Sign-In / no Playwright)
+
+If your Function Health account uses **Continue with Google** (Google Sign-In
+blocks automated Playwright browser sessions), or if you prefer not to install
+Playwright, you can export directly from your already-signed-in browser tab and
+unpack the bundle offline with Python 3.9+ standard library only:
+
+1. Sign in to `https://my.functionhealth.com` in your normal browser and open
+   the DevTools Console (`Ctrl+Shift+J` / `Cmd+Option+J`).
+2. **Inspect `browser_export.js` before running it**, then paste it into the
+   Console and press Enter. It calls only the 4 official Function Health API
+   routes from your active tab with redirects disabled (your session token is
+   sent only as `Authorization` to those Function Health endpoints and is never
+   written into the ZIP) and initiates download of a single
+   `function-health-raw-export.zip` (up to 1,000 ZIP entries / 996 lab PDFs and
+   512 MiB uncompressed).
+3. Unpack and convert the bundle completely offline (no Playwright needed).
+   Unlike the live scripts, `import_bundle.py` defaults to exporting **all
+   draws** unless you pass `--date` or `--list`:
+
+```bash
+python import_bundle.py ~/Downloads/function-health-raw-export.zip --out-dir out
+python import_bundle.py ~/Downloads/function-health-raw-export.zip --out-dir out --save-raw
+python import_bundle.py ~/Downloads/function-health-raw-export.zip --date 2026-01-03 --out-dir out
+python import_bundle.py ~/Downloads/function-health-raw-export.zip --list
+```
+
+- `--save-raw` writes the full-history API JSON files under `<out-dir>/raw/`
+  (only on a clean full export; it cannot be combined with `--date`).
+- **Privacy note:** `function-health-raw-export.zip` is an **unencrypted,
+  sensitive archive** containing your complete raw Function Health API payloads
+  (including storage identifiers and metadata) and all downloaded PDFs. Store
+  it on encrypted storage, keep it outside any git repository, and delete it
+  from `~/Downloads` when no longer needed. `import_bundle.py` returns a
+  nonzero exit code if bundle integrity validation fails or if any PDF within
+  the selected export scope failed during the browser pass (use `--all` to
+  verify every draw; `--list` or a `--date` excluding an unrelated failed draw
+  succeeds if the selected scope is valid).
+
 ## Tests
 
-Run the offline unit test suite (synthetic data only, no network calls or
-Playwright required):
+Run the offline unit test suite (synthetic data only, no network calls
+required; the live `browser_export.js` roundtrip test runs automatically when
+Playwright and a Chrome/Chromium binary are available and skips cleanly
+otherwise):
 
 ```bash
 python -m unittest discover -s tests -v
@@ -154,5 +195,6 @@ python -m unittest discover -s tests -v
 - `fh_io.py` — date validation, filename/CSV/HTML sanitization, and atomic file writes.
 - `export_biomarkers.py`, `export_notes.py`, `export_reports.py` — the exporters.
 - `export_all.py` — runs all three in one session.
-- `tests/test_exporters.py` — offline unit tests.
+- `browser_export.js` + `import_bundle.py` — zero-Playwright browser export + offline ZIP importer (for Google Sign-In accounts).
+- `tests/test_exporters.py`, `tests/test_browser_export.py` — offline unit tests.
 - `requirements.txt` — Python dependencies (Playwright).
